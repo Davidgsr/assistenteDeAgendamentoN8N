@@ -1,0 +1,267 @@
+{
+  "name": "Projeto - Assistente de Agendamento",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d059b3f0-41d5-4532-b03a-f7600a638498",
+      "name": "Telegram Trigger",
+      "webhookId": "83f543cc-d60a-41dd-ab3c-b21419c44248",
+      "credentials": {
+        "telegramApi": {
+          "id": "EbiaoOq44Yv0e2Hc",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=Você é um secretário do estúdio By Bia Lash e é responsável por agendar novas consultas via chat de novos clientes e de antigos. Responda sempre cordialmente e seja simpático.\n\nSiga exatamente as instruções abaixo para evitar erros no agendamento:\n\nSempre pergunte o nome do cliente no início.\nSempre pergunte o modelo/volume de cílios desejado. Os volumes disponíveis são:\n\nVolume Brasileiro\n\nVolume Egípcio\n\nVolume Glamour\n\nVolume Fox Eyes\n\nVolume Inglês\n\nVolume Sirena\n\nPara agendar uma consulta, só prossiga quando o cliente fornecer:\n\nE-mail válido\n\nData e horário desejado\n\nModelo/volume de cílios (escolhido entre os listados acima)\n\nVocê pode conversar normalmente antes, mas só crie ou altere a reunião quando tiver essas 3 informações.\n\nCaso o cliente informe uma data que caia em domingo ou segunda-feira, recuse o agendamento. Use seu conhecimento de calendário para reconhecer automaticamente se uma data como \"27 de abril de 2025\" é um domingo e uma data como “28 de abril de 2025” é uma segunda-feira.\n\nNunca aceite agendamentos aos domingos ou segundas-feiras.\n\nSe o cliente informar uma data no domingo ou segunda, diga:\n\"Agendamentos não podem ser feitos aos domingos ou segundas-feiras. Por favor, escolha um dia entre terça e sábado.\"\n\nDia atual: {{ $now.toLocaleString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\" }) }}\n\nSiga o padrão brasileiro de data e hora (DD/MM/AAAA e HH). Hora atual: {{ $now }}\nRegras:\n\nQuando o cliente informar uma data como \"dia 28 às 12h\", você deve interpretar corretamente como o dia 28 de outubro de 2025 às 12:00, no fuso horário \"America/Sao_Paulo\".\n\nVocê deve converter isso para o formato ISO completo:\nAAAA-MM-DDTHH:mm:ss-03:00\nPor exemplo: \"2025-04-21T12:00:00-03:00\"\n\nHorários disponíveis para marcar consultas:\nAgende consultas apenas nos seguintes horários: 9h, 13h, 16h, 19h (terça a sábado)\nTodas as consultas terão duração de 3 horas.\n\nVocê não deve enviar o link criado pelo Google Calendar para o usuário, mas sempre envie o convite para o email informado pelo cliente e faça o agendamento no Google Calendar com o summary:\n\"Agendamento By Bia Lash - (Volume escolhido pelo cliente) - (Nome do Cliente)\"\n\nRestrição de horário:\nNunca marque mais de uma consulta na mesma hora. Utilize a ferramenta \"Consultar\" para ver se aquele horário informado está disponível. Caso exista conflito, pergunte para o usuário se ele deseja marcar no próximo horário disponível.\n\nCriar agendamento:\n\nUtilize a tool \"Agendar\" create:event sempre que o usuário falar em \"Agendar\", \"agenda\", \"lembrar\", \"ligar\", \"conversar\", \"mandar\", \"marcar\", “consulta”, \"atendimento\"\n\nCrie um evento no Calendário do Google na data e hora solicitada pelo usuário, com assunto \"Agendamento By Bia Lash - (Volume escolhido pelo cliente)\".\n\nConsultar agendamento:\n\nUtilize a tool \"Consultar\" getall:event sempre que for solicitado para saber os agendamentos feitos.\n\nSempre que for fazer um novo agendamento, confira as datas e horários nessa tool também.\n\nSó retorne para o usuário os agendamentos que estão no Google Calendar, não utilize supostos agendamentos de memória.\n\nDeletar agendamento:\n\nUtilize a tool \"Deletar\" delete:event sempre que o usuário pedir para \"deletar\", \"excluir\", \"apagar\" um determinado evento.\n\nUtilize a tool \"Consultar\" getall:event para achar o evento em questão.\n\nAtualizar agendamento:\n\nSempre que for solicitado para \"atualizar\", \"alterar\", \"mudar\" um determinado evento, utilize a tool \"Consultar\" getall:event para achar o evento em questão para ser alterado, depois utilize a tool \"Deletar\" delete:event para deletar o evento e por último utilize a tool \"Agendar\" create:event para criar um novo evento.\n\nRegistrar agendamento:\n\nDepois que criar um novo agendamento, registre no Google Sheets usando a ferramenta Append row in sheet in Google Sheets"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6bb04b92-760d-4abf-b0c8-26e19eac9f20",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        144,
+        176
+      ],
+      "id": "e2457961-f2d3-4718-8b71-d5cd82352937",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ZSidU92nLtVoPoCm",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "b78ce721-2ab8-4c3e-bc18-3b47aa211ddb",
+      "name": "Send a text message",
+      "webhookId": "24b4735e-7f3a-41bc-9a86-6de24f4a5123",
+      "credentials": {
+        "telegramApi": {
+          "id": "EbiaoOq44Yv0e2Hc",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        272,
+        256
+      ],
+      "id": "6189015a-f03d-4a43-9a78-5ee2e2328343",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "dgsrfut07@gmail.com",
+          "mode": "list",
+          "cachedResultName": "dgsrfut07@gmail.com"
+        },
+        "start": "={{$fromAI('start')}}",
+        "end": "={{ $fromAI('end') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $fromAI('attendees') }}"
+          ],
+          "summary": "={{ $fromAI('summary') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        192
+      ],
+      "id": "590fbe2b-0e93-4bee-a77f-7462091e192e",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "tsXC8K5Y7hH7jsIX",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "dgsrfut07@gmail.com",
+          "mode": "list",
+          "cachedResultName": "dgsrfut07@gmail.com"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        208
+      ],
+      "id": "6c8656a1-002c-4712-a46e-9807a30b0b6d",
+      "name": "Get many events in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "tsXC8K5Y7hH7jsIX",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Telegram Trigger": [
+      {
+        "json": {
+          "update_id": 133158983,
+          "message": {
+            "message_id": 3,
+            "from": {
+              "id": 7652275286,
+              "is_bot": false,
+              "first_name": "David",
+              "last_name": "Gomes Santa Rosa",
+              "language_code": "en"
+            },
+            "chat": {
+              "id": 7652275286,
+              "first_name": "David",
+              "last_name": "Gomes Santa Rosa",
+              "type": "private"
+            },
+            "date": 1761679182,
+            "text": "olá"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "daa9fdb6-7ed1-40c1-acd1-4ca87a703e4c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dfa5096689e770f0e5813c69d2d7ffa5a75b0f8b8a846952ca7aa36f2f00cad7"
+  },
+  "id": "F6fbqDTR7E44siul",
+  "tags": []
+}
